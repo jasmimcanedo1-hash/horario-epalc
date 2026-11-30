@@ -1,0 +1,13 @@
+# Ficheiros gerados pelo build
+bin/
+obj/
+
+# IDEs
+.vs/
+.vscode/
+*.user
+
+# Bases de dados SQLite locais (são recriadas automaticamente ao arrancar a app)
+*.db
+*.db-shm
+*.db-wal

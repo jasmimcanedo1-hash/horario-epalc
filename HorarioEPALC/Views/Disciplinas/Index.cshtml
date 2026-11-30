@@ -1,0 +1,92 @@
+
+@model List<HorarioEPALC.Models.Disciplina>
+
+@{
+    ViewData["Title"] = "Gerir Disciplinas";
+}
+
+<div class="container py-5">
+
+    <h1 class="fw-bold mb-4">Gerir Disciplinas</h1>
+
+    <div class="card shadow-sm p-4 mb-5">
+        <h4 class="mb-3">Adicionar disciplina</h4>
+
+        <form asp-controller="Disciplinas"
+              asp-action="Criar"
+              method="post">
+
+            <div class="mb-3">
+                <label class="form-label">Nome da disciplina</label>
+                <input type="text" name="nome"
+                       class="form-control"
+                       placeholder="Ex.: Matemática" required />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Aulas semanais</label>
+                <input type="number" name="aulasSemanais"
+                       class="form-control" min="1" required />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Professor</label>
+                <select name="professorId" class="form-select" required>
+                    <option value="">Selecionar professor</option>
+                    @foreach (var professor in ViewBag.Professores)
+                    {
+                        <option value="@professor.Id">@professor.Nome</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Turma</label>
+                <select name="turmaId" class="form-select" required>
+                    <option value="">Selecionar turma</option>
+                    @foreach (var turma in ViewBag.Turmas)
+                    {
+                        <option value="@turma.Id">@turma.Nome</option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Guardar disciplina
+            </button>
+
+        </form>
+    </div>
+
+    <h4 class="mb-3">Disciplinas registadas</h4>
+
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted">Ainda não existem disciplinas registadas.</p>
+    }
+    else
+    {
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>Disciplina</th>
+                    <th>Aulas semanais</th>
+                    <th>Professor</th>
+                    <th>Turma</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var disciplina in Model)
+                {
+                    <tr>
+                        <td>@disciplina.Nome</td>
+                        <td>@disciplina.AulasSemanais</td>
+                        <td>@disciplina.Professor?.Nome</td>
+                        <td>@disciplina.Turma?.Nome</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+</div>

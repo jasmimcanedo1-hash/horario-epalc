@@ -1,0 +1,51 @@
+
+@model List<HorarioEPALC.Models.Turma>
+
+@{
+    ViewData["Title"] = "Turmas";
+}
+
+<div class="container py-5">
+
+    <h1 class="text-center fw-bold">@ViewBag.NomeCurso</h1>
+    <p class="text-center text-muted mb-5">
+        Turmas disponíveis neste curso
+    </p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info text-center">
+            Ainda não existem turmas registadas neste curso.
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var turma in Model)
+            {
+                <div class="col-md-4">
+                    <div class="card shadow-sm p-4 text-center">
+                        <h3>@turma.Nome</h3>
+                        <p>@(turma.Ano)º ano</p>
+
+                        <a asp-controller="Horarios"
+                           asp-action="Ver"
+                           asp-route-id="@turma.Id"
+                           class="btn btn-primary">
+                            Ver horário
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="text-center mt-5">
+        <a asp-controller="Horarios"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Voltar aos cursos
+        </a>
+    </div>
+
+</div>

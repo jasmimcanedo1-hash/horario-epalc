@@ -1,0 +1,169 @@
+
+@{
+    ViewData["Title"] = "Criar Horários";
+}
+
+<div class="container mt-4">
+
+    <h1>Criar Horários</h1>
+    <p class="text-muted">
+        Organiza as aulas de cada turma para uma semana.
+    </p>
+
+    <!-- FORMULÁRIO PARA ADICIONAR AULAS -->
+    <form asp-controller="GestaoHorarios"
+          asp-action="Criar"
+          method="post">
+
+        <div class="card shadow-sm p-4 mt-4">
+
+            <h4>Dados do horário</h4>
+
+            <div class="mb-3">
+                <label class="form-label">Turma</label>
+
+                <select class="form-select" name="turmaId" required>
+                    <option value="">Selecionar turma</option>
+
+                    @foreach (var turma in ViewBag.Turmas)
+                    {
+                        <option value="@turma.Id">
+                            @turma.Nome
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Semana</label>
+
+                <input type="date"
+                       class="form-control"
+                       name="semana"
+                       required />
+            </div>
+
+            <hr />
+
+            <h4>Adicionar aula</h4>
+
+            <div class="mb-3">
+                <label class="form-label">Dia da semana</label>
+
+                <select class="form-select" name="dia" required>
+                    <option value="Monday">Segunda-feira</option>
+                    <option value="Tuesday">Terça-feira</option>
+                    <option value="Wednesday">Quarta-feira</option>
+                    <option value="Thursday">Quinta-feira</option>
+                    <option value="Friday">Sexta-feira</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Período</label>
+
+                <select class="form-select" name="periodo" required>
+                    @foreach (var periodo in ViewBag.Periodos)
+                    {
+                        <option value="@periodo.Numero">
+                            @periodo.Inicio - @periodo.Fim
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Disciplina</label>
+
+                <select class="form-select" name="disciplinaId" required>
+                    <option value="">Selecionar disciplina</option>
+
+                    @foreach (var disciplina in ViewBag.Disciplinas)
+                    {
+                        <option value="@disciplina.Id">
+                            @disciplina.Nome
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Professor</label>
+
+                <select class="form-select" name="professorId" required>
+                    <option value="">Selecionar professor</option>
+
+                    @foreach (var professor in ViewBag.Professores)
+                    {
+                        <option value="@professor.Id">
+                            @professor.Nome
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mt-3">
+                Guardar aula
+            </button>
+
+        </div>
+    </form>
+
+    <!-- LISTAGEM DAS AULAS GUARDADAS -->
+    <div class="card shadow-sm p-4 mt-4 mb-5">
+
+        <h3>Aulas registadas</h3>
+
+        @if (ViewBag.Aulas.Count == 0)
+        {
+            <p class="text-muted">
+                Ainda não existem aulas registadas.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-striped">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Turma</th>
+                            <th>Dia</th>
+                            <th>Período</th>
+                            <th>Disciplina</th>
+                            <th>Professor</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var aula in ViewBag.Aulas)
+                        {
+                            <tr>
+                                <td>@aula.Turma?.Nome</td>
+                                <td>
+    @(aula.Dia switch
+    {
+        DayOfWeek.Monday => "Segunda-feira",
+        DayOfWeek.Tuesday => "Terça-feira",
+        DayOfWeek.Wednesday => "Quarta-feira",
+        DayOfWeek.Thursday => "Quinta-feira",
+        DayOfWeek.Friday => "Sexta-feira",
+        _ => aula.Dia.ToString()
+    })
+</td>
+                                <td>@aula.Periodo</td>
+                                <td>@aula.Disciplina?.Nome</td>
+                                <td>@aula.Professor?.Nome</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+</div>

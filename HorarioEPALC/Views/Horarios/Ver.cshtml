@@ -1,0 +1,22 @@
+
+@model int
+
+@{
+    ViewData["Title"] = "Horário da Turma";
+}
+
+<div class="container py-5">
+    <h1 class="text-center fw-bold">Horário da Turma PI0@Model</h1>
+    <p class="text-center text-muted mb-4">Horário semanal</p>
+
+    <div class="alert alert-info text-center">
+        Ainda não existem aulas registadas para esta turma.
+    </div>
+
+    <div class="text-center">
+        <a asp-controller="Horarios" asp-action="Index"
+           class="btn btn-outline-secondary">
+            Voltar às turmas
+        </a>
+    </div>
+</div>

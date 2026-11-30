@@ -1,0 +1,65 @@
+
+@{
+    ViewData["Title"] = "Cursos EPALC";
+}
+
+<div class="container py-5">
+
+    <h1 class="text-center fw-bold mb-3">Cursos EPALC</h1>
+    <p class="text-center text-muted mb-5">
+        Seleciona o curso para consultar as respetivas turmas.
+    </p>
+
+    <div class="row g-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 text-center h-100">
+                <h4>Programador/a de Informática</h4>
+                <a asp-controller="Horarios" asp-action="Turmas" asp-route-id="1"
+                   class="btn btn-primary mt-3">Ver turmas</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 text-center h-100">
+                <h4>Técnico/a de Informática de Gestão</h4>
+                <a asp-controller="Horarios" asp-action="Turmas" asp-route-id="2"
+                   class="btn btn-primary mt-3">Ver turmas</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 text-center h-100">
+                <h4>Técnico de Sistemas Eólicos e Fotovoltaicos</h4>
+                <a asp-controller="Horarios" asp-action="Turmas" asp-route-id="3"
+                   class="btn btn-primary mt-3">Ver turmas</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 text-center h-100">
+                <h4>Técnico de Gestão de Ambiente</h4>
+                <a asp-controller="Horarios" asp-action="Turmas" asp-route-id="4"
+                   class="btn btn-primary mt-3">Ver turmas</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 text-center h-100">
+                <h4>Técnico/a de Termalismo</h4>
+                <a asp-controller="Horarios" asp-action="Turmas" asp-route-id="5"
+                   class="btn btn-primary mt-3">Ver turmas</a>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 text-center h-100">
+                <h4>Cabeleireiro/a</h4>
+                <a asp-controller="Horarios" asp-action="Turmas" asp-route-id="6"
+                   class="btn btn-primary mt-3">Ver turmas</a>
+            </div>
+        </div>
+
+    </div>
+
+</div>
