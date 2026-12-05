@@ -1,10 +1,12 @@
 
 using HorarioEPALC.Data;
 using HorarioEPALC.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HorarioEPALC.Controllers
 {
+    [Authorize(Roles = "Direcao")]
     public class ProfessoresController : Controller
     {
         private readonly AppDbContext _context;

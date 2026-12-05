@@ -1,22 +1,87 @@
-
-@model int
+@model HorarioTurmaViewModel
+@using HorarioEPALC.Servicos
 
 @{
-    ViewData["Title"] = "Horário da Turma";
+    var anterior = Model.Semana.AddDays(-7).ToString("yyyy-MM-dd");
+    var seguinte = Model.Semana.AddDays(7).ToString("yyyy-MM-dd");
+    var segundaTexto = Model.Semana.ToString("yyyy-MM-dd");
+    var esta = Calendario.SegundaDe(DateTime.Today).ToString("yyyy-MM-dd");
+    ViewData["Title"] = "Horário " + Model.Turma.Nome;
+    var hoje = DateTime.Today;
+    var diaHoje = (int)hoje.DayOfWeek;                 // 1 = segunda ... 5 = sexta
+    var semanaAtual = Model.Semana.Date == Calendario.SegundaDe(hoje);
+    var dias = Calendario.NomesDiasCurtos;
+
+    string Cor(string nome)
+    {
+        unchecked
+        {
+            uint h = 5381;
+            foreach (var c in nome) { h = h * 33 + c; }
+            h *= 2654435761;
+            return "hsl(" + (h % 360) + ", 70%, 90%)";
+        }
+    }
 }
 
-<div class="container py-5">
-    <h1 class="text-center fw-bold">Horário da Turma PI0@Model</h1>
-    <p class="text-center text-muted mb-4">Horário semanal</p>
+<div class="py-4">
+    <h1 class="h3 fw-bold text-center mb-1">Horário @Model.Turma.Nome</h1>
+    <p class="text-center text-muted mb-3">@Model.Turma.Curso?.Nome · @(Model.Turma.Ano)º ano</p>
 
-    <div class="alert alert-info text-center">
-        Ainda não existem aulas registadas para esta turma.
-    </div>
+    <p class="text-center">
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Ver" asp-route-id="@Model.Turma.Id" asp-route-semana="@anterior">◀</a>
+        <strong class="mx-2">@Model.Semana.ToString("dd/MM") – @Model.Semana.AddDays(4).ToString("dd/MM/yyyy")</strong>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Ver" asp-route-id="@Model.Turma.Id" asp-route-semana="@seguinte">▶</a>
+        <a class="btn btn-sm btn-outline-primary ms-2" asp-action="Ver" asp-route-id="@Model.Turma.Id" asp-route-semana="@esta">Hoje</a>
+    </p>
+
+    @if (Model.Aulas.Count == 0)
+    {
+        <div class="alert alert-info text-center">Ainda não existem aulas registadas para esta semana.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered text-center align-middle bg-white" style="table-layout: fixed; min-width: 640px">
+                <thead>
+                    <tr>
+                        <th style="width: 110px">Tempo</th>
+                        @for (int d = 0; d < 5; d++)
+                        {
+                            var data = Model.Semana.AddDays(d);
+                            <th class="@(semanaAtual && diaHoje == d + 1 ? "table-primary" : "")">@dias[d]<br /><span class="small fw-normal text-muted">@data.ToString("dd/MM")</span></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Periodos)
+                    {
+                        <tr>
+                            <th class="small text-nowrap">@p.Inicio<br />@p.Fim</th>
+                            @for (int d = 0; d < 5; d++)
+                            {
+                                var aula = Model.Aulas.FirstOrDefault(a => (int)a.Dia == d + 1 && a.Periodo == p.Numero);
+                                if (aula == null)
+                                {
+                                    <td></td>
+                                }
+                                else
+                                {
+                                    var nome = aula.Disciplina?.Nome ?? "";
+                                    <td style="background: @Cor(nome)">
+                                        <div class="fw-semibold small">@nome</div>
+                                        <div class="small text-muted">@aula.Professor?.Nome</div>
+                                    </td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 
     <div class="text-center">
-        <a asp-controller="Horarios" asp-action="Index"
-           class="btn btn-outline-secondary">
-            Voltar às turmas
-        </a>
+        <a asp-controller="Horarios" asp-action="Turmas" asp-route-id="@Model.Turma.CursoId" class="btn btn-outline-secondary">Voltar às turmas</a>
     </div>
 </div>

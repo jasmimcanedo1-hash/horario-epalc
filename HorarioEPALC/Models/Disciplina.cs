@@ -12,9 +12,13 @@ namespace HorarioEPALC.Models
 
         public int AulasSemanais { get; set; }
 
-        public int ProfessorId { get; set; }
+        /// <summary>Professor atribuído. Fica vazio até a direção/gerador escolher um dos professores interessados.</summary>
+        public int? ProfessorId { get; set; }
 
         public Professor? Professor { get; set; }
+
+        /// <summary>Se verdadeiro, as aulas são dadas em blocos de 2 tempos seguidos.</summary>
+        public bool EmBlocos { get; set; }
 
         public int TurmaId { get; set; }
 

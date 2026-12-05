@@ -16,4 +16,6 @@ public class AppDbContext : DbContext
     public DbSet<Disponibilidade> Disponibilidades => Set<Disponibilidade>();
     public DbSet<Aula> Aulas => Set<Aula>();
     public DbSet<Curso> Cursos => Set<Curso>();
+    public DbSet<Utilizador> Utilizadores => Set<Utilizador>();
+    public DbSet<InteresseDisciplina> Interesses => Set<InteresseDisciplina>();
 }
