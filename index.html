@@ -169,10 +169,10 @@ function buildProblem(cfg, subs, opts) {
   cHours.forEach((h, i) => { if (h > S) errors.push(`A turma ${classes[i].name} precisa de ${h} tempos, mas a semana só tem ${S}.`); });
   load.forEach((h, i) => { if (h > availCount[i]) errors.push(`${tName[i]} tem ${h} tempos atribuídos e só ${availCount[i]} tempos disponíveis.`); });
   const totalH = cHours.reduce((x, y) => x + y, 0);
-  if (totalH > S * cfg.rooms) errors.push(`Há ${totalH} tempos para dar e as ${cfg.rooms} salas só chegam para ${S * cfg.rooms}.`);
-  const A = list.filter(a => teacherOf[a.id] !== undefined).map(a => ({ id: a.id, c: cIdx[a.c], h: a.h, b: a.b ? 1 : 0, t: teacherOf[a.id], label: label(a), subj: subjName[a.s] }));
+  const wantsBlock = a => a.b || ((subs[tIds[teacherOf[a.id]]] || {}).blocks || []).includes(a.id);
+  const A = list.filter(a => teacherOf[a.id] !== undefined).map(a => ({ id: a.id, c: cIdx[a.c], h: a.h, b: wantsBlock(a) ? 1 : 0, t: teacherOf[a.id], label: label(a), subj: subjName[a.s] }));
   const noJoin = cfg.periods.map((p, i) => i === P - 1 || p.br === 'Almoço');
-  return { D, P, S, rooms: cfg.rooms, nC, nT, A, tUn, tPref, tIds, tName, cName: classes.map(c => c.name), errors, warnings, noJoin, maxConsec: (cfg.maxConsec || 3) };
+  return { D, P, S, rooms: 999, /* a escola não gere salas */ nC, nT, A, tUn, tPref, tIds, tName, cName: classes.map(c => c.name), errors, warnings, noJoin, maxConsec: (cfg.maxConsec || 3) };
 }
 
 function unitsOf(a) {
@@ -272,6 +272,7 @@ function solve(pb, o) {
 
 /* Salas: cada turma fica, tanto quanto possível, sempre na mesma sala; um bloco de 2 tempos mantém a sala. */
 function assignRooms(pb, lessons) {
+  if (pb.rooms >= 99) return; // sem salas: nada a atribuir
   const byA = {}; pb.A.forEach(a => byA[a.id] = a);
   const used = {}; // slot -> Set de salas
   const order = lessons.filter(l => byA[l.a]).sort((x, y) => x.s - y.s || byA[x.a].c - byA[y.a].c);
@@ -420,7 +421,7 @@ function makeDemo() {
   courses.forEach(c => years.forEach(y => {
     const cid = 'c' + c.id + y;
     classes.push({ id: cid, name: c.id + ' ' + y + 'º', course: c.name });
-    c.plan.forEach(([n, h]) => assignments.push({ id: 'a' + cid + '-' + sid(n), c: cid, s: sid(n), h: w(h), b: w(h) >= 2 ? 1 : 0 }));
+    c.plan.forEach(([n, h]) => assignments.push({ id: 'a' + cid + '-' + sid(n), c: cid, s: sid(n), h: w(h), b: 0 }));
   }));
   // grupos de professores (fictícios): cada grupo ensina um conjunto de disciplinas
   const groups = [
@@ -448,9 +449,9 @@ function makeDemo() {
         const u = [], p = [];
         (pats[ti % pats.length]).forEach(([d, f, t]) => { for (let q = f; q <= t; q++) u.push(d + '-' + q); });
         p.push(((ti + 1) % 5) + '-' + (ti % 3 === 0 ? 1 : 4));
-        subs[cur] = { name: first[ti % first.length] + ' ' + last[(ti * 7) % last.length], picks: [], grid: { u, p }, week: 'Semana de exemplo', note: '', demo: true };
+        subs[cur] = { name: first[ti % first.length] + ' ' + last[(ti * 7) % last.length], picks: [], blocks: [], grid: { u, p }, week: 'Semana de exemplo', note: '', demo: true };
       }
-      subs[cur].picks.push(a.id); load += a.h;
+      subs[cur].picks.push(a.id); if (a.h >= 2) subs[cur].blocks.push(a.id); load += a.h;
     });
   });
   return { config: { school: 'Escola Profissional Exemplo', days, periods, rooms: 12, maxConsec: 3, classes, subjects, assignments }, subs };
@@ -532,8 +533,8 @@ window.addEventListener('hashchange', () => { route(); render(); });
 
 /* ---------- formulário do professor (estado local da página) ---------- */
 const form = {
-  loaded: false, name: '', week: '', picks: [], u: new Set(), p: new Set(), note: '', ok: false, saved: null, busy: false, err: '',
-  fromSub(s) { this.name = s.name || ''; this.week = s.week || this.week; this.picks = (s.picks || []).slice(); this.u = new Set((s.grid || {}).u || []); this.p = new Set((s.grid || {}).p || []); this.note = s.note || ''; this.saved = s.at || null; }
+  loaded: false, name: '', week: '', picks: [], blocks: [], u: new Set(), p: new Set(), note: '', ok: false, saved: null, busy: false, err: '',
+  fromSub(s) { this.blocks = (s.blocks || []).slice(); this.name = s.name || ''; this.week = s.week || this.week; this.picks = (s.picks || []).slice(); this.u = new Set((s.grid || {}).u || []); this.p = new Set((s.grid || {}).p || []); this.note = s.note || ''; this.saved = s.at || null; }
 };
 function weekLabel() { const d = new Date(), day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day); return 'Semana de ' + d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
 form.week = weekLabel();
@@ -624,7 +625,7 @@ function vProf() {
   cfg.classes.forEach(c => {
     const as = byClass[c.id] || []; if (!as.length) return;
     h += `<div><h3 style="font-size:.95rem;margin-bottom:8px">Turma ${esc(c.name)}${c.course ? ' <span class="muted" style="font-weight:400">· ' + esc(c.course) + '</span>' : ''}</h3><div class="picks">` +
-      as.map(a => `<label class="pick"><input type="checkbox" data-pick="${esc(a.id)}" ${form.picks.includes(a.id) ? 'checked' : ''}><span><b>${esc(sn[a.s] || '?')}</b><br><span class="muted small">${a.h} tempos por semana</span></span></label>`).join('') + '</div></div>';
+      as.map(a => `<label class="pick"><input type="checkbox" data-pick="${esc(a.id)}" ${form.picks.includes(a.id) ? 'checked' : ''}><span><b>${esc(sn[a.s] || '?')}</b><br><span class="muted small">${a.h} tempos por semana</span></span></label>` + (a.h >= 2 && form.picks.includes(a.id) ? `<label class="pick" style="margin-left:18px"><input type="checkbox" data-blk="${esc(a.id)}" ${form.blocks.includes(a.id) ? 'checked' : ''}><span class="small">Aulas práticas: 2 tempos seguidos</span></label>` : '')).join('') + '</div></div>';
   });
   h += '</div>';
   h += `<div class="card stack"><div><h3>2. Os seus tempos disponíveis</h3><p class="muted small">Toque num tempo para alternar entre disponível, indisponível e preferência.</p></div>
@@ -646,7 +647,7 @@ function vProf() {
 async function sendForm() {
   form.busy = true; form.err = ''; render();
   const id = S.mode === 'db' ? S.myId : 'local-' + (form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'prof');
-  const data = { name: form.name.trim(), week: form.week, picks: form.picks.slice(), grid: { u: [...form.u], p: [...form.p] }, note: form.note, at: new Date().toISOString() };
+  const data = { name: form.name.trim(), week: form.week, picks: form.picks.slice(), blocks: form.blocks.filter(x => form.picks.includes(x)), grid: { u: [...form.u], p: [...form.p] }, note: form.note, at: new Date().toISOString() };
   try { if (!id) throw { code: 'no_id' }; await put('submissions/' + id, data); form.saved = data.at; form.ok = false; }
   catch (e) { form.err = 'Não foi possível enviar. Confirme que tem sessão iniciada com permissão para preencher o formulário e tente de novo.'; }
   form.busy = false; render();
@@ -688,7 +689,6 @@ function vDados() {
   const sel = (opts, cur, attr, blank) => `<select ${attr}>${blank ? `<option value="">${esc(blank)}</option>` : ''}${opts.map(o => `<option value="${esc(o[0])}" ${o[0] === cur ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
   return `<div class="stack">
   <div class="card grid2"><label class="f">Nome da escola<input type="text" data-cf="school" data-keep="1" value="${esc(c.school)}"></label>
-   <label class="f">Salas disponíveis<input type="number" min="1" data-cf="rooms" data-keep="1" value="${c.rooms}"></label>
    <label class="f">Máx. aulas seguidas (professor)<input type="number" min="1" max="8" data-cf="maxConsec" data-keep="1" value="${c.maxConsec || 3}"></label></div>
   <div class="card stack"><div class="row"><h3 class="grow">Tempos letivos</h3><button class="btn sm" data-add="period" type="button">Adicionar tempo</button></div><p class="muted small">O intervalo chamado “Almoço” separa a manhã da tarde: os blocos de 2 tempos seguidos não o atravessam.</p>
    ${c.periods.map((p, i) => `<div class="row"><input type="text" style="max-width:180px" data-cf-p="${i}" data-keep="1" value="${esc(p.t)}" aria-label="Tempo ${i + 1}"><input type="text" style="max-width:160px" data-cf-pb="${i}" data-keep="1" value="${esc(p.br || '')}" placeholder="Intervalo a seguir (opcional)" aria-label="Intervalo após tempo ${i + 1}"><button class="btn sm danger" data-rm="period:${i}" type="button">Remover</button></div>`).join('')}</div>
@@ -704,9 +704,12 @@ function vDados() {
   <div class="row"><button class="btn primary" data-act="savecfg" type="button">Guardar dados da escola</button><button class="btn" data-act="demo" type="button">Carregar dados de exemplo</button>${S.dirty ? '<span class="tag warn">Alterações por guardar</span>' : ''}${S.savedMsg ? `<span class="tag ok">${esc(S.savedMsg)}</span>` : ''}</div></div>`;
 }
 let pbCache = null;
-function curPB(teachers) {
-  const pb = buildProblem(S.config, S.subs, teachers ? { teacherOf: teachers } : {}); pb.dayNames = S.config.days; return pb;
+function curPB(teachers, snap) {
+  const cfg = snap ? Object.assign({}, S.config, { days: snap.days, periods: snap.periods, classes: snap.classes, subjects: snap.subjects, assignments: snap.assignments }) : S.config;
+  const pb = buildProblem(cfg, S.subs, teachers ? { teacherOf: teachers } : {}); pb.dayNames = cfg.days; return pb;
 }
+const sigOf = (o) => JSON.stringify([o.days, o.periods, (o.classes || []).map(c => c.id), (o.assignments || []).map(x => [x.id, x.c, x.s, x.h])]);
+const draftStale = d => !d.snap || (d.snap.assignments || []).some(x => x.b === undefined) || sigOf(d.snap) !== sigOf(S.config);
 function vHorarios() {
   const cfg = S.config, d = S.draft, pub = S.published;
   let h = '<div class="stack">';
@@ -714,14 +717,16 @@ function vHorarios() {
    <button class="btn primary" data-act="gen" type="button" ${genBusy ? 'disabled' : ''}>${genBusy ? 'A calcular…' : d ? 'Gerar nova proposta' : 'Gerar horários'}</button></div>
    ${genState && genState.err ? `<div class="notice bad"><b>${esc(genState.err.title)}</b>${genState.err.list ? '<ul>' + genState.err.list.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}</div>` : ''}
    ${pub ? `<p class="small muted">Publicado atualmente: versão ${esc(pub.ver)}.</p>` : '<p class="small muted">Ainda nada publicado para os alunos.</p>'}</div>`;
-  if (d) {
-    const pb = curPB(d.teachers), conf = validateSchedule(pb, d.lessons.map(l => ({ a: l.a, s: l.s, n: l.n })));
+  if (d && draftStale(d)) {
+    h += '<div class="card stack"><div class="notice warn"><b>Esta proposta é de dados antigos</b><br>As turmas, disciplinas ou tempos mudaram depois de ela ser criada. Carregue em "Gerar nova proposta" para criar um horário atualizado.</div></div>';
+  } else if (d) {
+    const pb = curPB(d.teachers, d.snap), conf = validateSchedule(pb, d.lessons.map(l => ({ a: l.a, s: l.s, n: l.n })));
     const cls = d.snap.classes; if (!cls.find(c => c.id === selCls)) selCls = cls[0].id;
     const L = lessonsBy(d, l => l.cid === selCls);
     const bad = new Set(conf.filter(x => x.s != null).map(x => x.s));
     h += `<div class="card stack"><div class="row"><div class="grow"><h3>Versão ${esc(d.ver)} <span class="tag warn">rascunho</span></h3><p class="small muted">${d.lessons.length} aulas · calculado em ${d.stats ? d.stats.ms : 0} ms</p></div>
      <button class="btn" data-act="csv" type="button">Exportar CSV</button><button class="btn primary" data-act="publish" type="button" ${conf.length ? 'disabled title="Resolva os conflitos antes de publicar"' : ''}>Publicar para os alunos</button></div>
-     ${conf.length ? `<div class="notice bad"><b>${conf.length} conflito(s) por resolver</b><ul>${conf.slice(0, 8).map(x => `<li>${esc(x.msg)}</li>`).join('')}</ul></div>` : '<div class="notice ok">Sem conflitos: professores, turmas e salas verificados.</div>'}
+     ${conf.length ? `<div class="notice bad"><b>${conf.length} conflito(s) por resolver</b><ul>${conf.slice(0, 8).map(x => `<li>${esc(x.msg)}</li>`).join('')}</ul></div>` : '<div class="notice ok">Sem conflitos: nenhum professor nem turma repetidos na mesma hora.</div>'}
      <div class="row"><label class="f grow" style="max-width:260px">Turma<select id="selCls">${classOpts(cls, selCls)}</select></label>
      <span class="muted small grow">${sel ? 'Escolha o tempo de destino (ou clique outra vez para cancelar).' : 'Para alterar uma aula, clique nela e depois no novo tempo.'}</span>${sel ? '<button class="btn sm" data-act="cancelsel" type="button">Cancelar</button><button class="btn sm danger" data-act="rmlesson" type="button">Retirar aula</button>' : ''}</div>
      ${gridHTML(d, L, {
@@ -736,7 +741,7 @@ function vHorarios() {
 }
 
 /* ---------- ações ---------- */
-function snapOf(cfg) { return { school: cfg.school, days: cfg.days, periods: cfg.periods, classes: cfg.classes, subjects: cfg.subjects, assignments: cfg.assignments.map(a => ({ id: a.id, c: a.c, s: a.s, h: a.h })) }; }
+function snapOf(cfg, pb) { const bm = {}; if (pb) pb.A.forEach(x => bm[x.id] = x.b ? 1 : 0); return { school: cfg.school, days: cfg.days, periods: cfg.periods, classes: cfg.classes, subjects: cfg.subjects, assignments: cfg.assignments.map(a => ({ id: a.id, c: a.c, s: a.s, h: a.h, b: bm[a.id] || 0 })) }; }
 function runGen() {
   genBusy = true; genState = null; render();
   setTimeout(() => {
@@ -744,12 +749,12 @@ function runGen() {
     if (pb.errors.length) { genState = { err: { title: 'Não é possível gerar horários com estes dados.', list: pb.errors } }; genBusy = false; render(); return; }
     const r = solve(pb, { timeLimitMs: 9000 });
     if (!r.ok) {
-      genState = { err: { title: r.proven ? 'Não existe nenhum horário que cumpra todas as regras obrigatórias.' : 'Não foi encontrada solução dentro do tempo limite.', list: ['As disciplinas mais difíceis de encaixar: ' + (r.hardest.join('; ') || 'indeterminado'), 'Alivie a disponibilidade desses professores, aumente as salas ou reduza tempos semanais e tente outra vez.'] } };
+      genState = { err: { title: r.proven ? 'Não existe nenhum horário que cumpra todas as regras obrigatórias.' : 'Não foi encontrada solução dentro do tempo limite.', list: ['As disciplinas mais difíceis de encaixar: ' + (r.hardest.join('; ') || 'indeterminado'), 'Peça a esses professores mais disponibilidade, ou reduza os tempos semanais, e tente outra vez.'] } };
       genBusy = false; render(); return;
     }
     const names = {}, teachers = {}; pb.A.forEach(a => { teachers[a.id] = pb.tIds[a.t]; names[pb.tIds[a.t]] = pb.tName[a.t]; });
     const ver = ((S.draft && S.draft.ver) || (S.published && S.published.ver) || 0) + 1;
-    const sc = { ver, at: new Date().toISOString(), status: 'draft', lessons: r.lessons, teachers, names, snap: snapOf(S.config), stats: { ms: r.ms, nodes: r.nodes } };
+    const sc = { ver, at: new Date().toISOString(), status: 'draft', lessons: r.lessons, teachers, names, snap: snapOf(S.config, pb), stats: { ms: r.ms, nodes: r.nodes } };
     genBusy = false; sel = null;
     put('schedule/draft', sc).catch(() => { genState = { err: { title: 'Não foi possível guardar o rascunho.' } }; render(); });
     render();
@@ -758,7 +763,7 @@ function runGen() {
 async function moveLesson(to) {
   const d = clone(S.draft), l = d.lessons.find(x => x.a === sel.aid && x.s === sel.s); if (!l) { sel = null; return render(); }
   l.s = to; delete l.r;
-  assignRooms(curPB(d.teachers), d.lessons);
+  assignRooms(curPB(d.teachers, d.snap), d.lessons);
   sel = null; try { await put('schedule/draft', d); } catch (e) {} render();
 }
 function csv() {
@@ -770,7 +775,7 @@ function csv() {
   (window.claude && window.claude.use ? window.claude.use('downloads').then(dl => dl ? dl.save({ filename: 'horarios.csv', data: txt }) : guardar()).catch(guardar) : Promise.resolve().then(guardar));
 }
 async function saveCfg() {
-  const c = clone(cfgEdit); c.rooms = Math.max(1, +c.rooms || 1); c.maxConsec = Math.max(1, +c.maxConsec || 3);
+  const c = clone(cfgEdit); c.rooms = 999; c.maxConsec = Math.max(1, +c.maxConsec || 3);
   try { await put('config/main', c); S.dirty = false; S.savedMsg = 'Guardado'; setTimeout(() => { S.savedMsg = ''; render(); }, 2500); if (S.mode === 'local') S.config = c; } catch (e) { S.savedMsg = ''; }
   render();
 }
@@ -824,7 +829,8 @@ document.addEventListener('change', ev => {
   if (t.id === 'roleSel') { S.role = t.value; S.admin = t.value === 'admin'; lsSet('hor-role', S.role); if (!allowed(view)) view = 'alunos'; return render(); }
   if (t.id === 'aSel') { if (aMode === 'turma') { aSel = t.value; lsSet('hor-turma', aSel); } else aProf = t.value; return render(); }
   if (t.id === 'selCls') { selCls = t.value; sel = null; return render(); }
-  if (D.pick) { const i = form.picks.indexOf(D.pick); if (t.checked && i < 0) form.picks.push(D.pick); if (!t.checked && i >= 0) form.picks.splice(i, 1); return render(); }
+  if (D.pick) { const i = form.picks.indexOf(D.pick); if (t.checked && i < 0) form.picks.push(D.pick); if (!t.checked && i >= 0) { form.picks.splice(i, 1); form.blocks = form.blocks.filter(x => x !== D.pick); } return render(); }
+  if (D.blk) { const i = form.blocks.indexOf(D.blk); if (t.checked && i < 0) form.blocks.push(D.blk); if (!t.checked && i >= 0) form.blocks.splice(i, 1); return; }
   if (t.id === 'fOk') { form.ok = t.checked; return render(); }
   if (D.cfAb != null) { cfgEdit.assignments[D.cfAb].b = t.checked ? 1 : 0; S.dirty = true; return; }
   if (D.cfA) { const [i, k] = D.cfA.split(':'); if (t.value) cfgEdit.assignments[i][k] = t.value; else delete cfgEdit.assignments[i][k]; S.dirty = true; }
