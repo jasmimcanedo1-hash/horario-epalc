@@ -1,0 +1,36 @@
+@model List<Modulo>
+
+@{
+    ViewData["Title"] = "Módulos";
+}
+
+<div class="py-4">
+    <h1 class="h3 fw-bold">Módulos dos cursos</h1>
+    <p class="text-muted">Módulos (UFCD) com o número oficial e as horas, do referencial de cada curso. São carregados em <a asp-controller="Admin" asp-action="Turmas">Turmas → Carregar plano dos cursos</a>.</p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">Ainda não há módulos. Carregue o plano dos cursos.</div>
+    }
+
+    @foreach (var curso in Model.GroupBy(m => m.Curso!.Nome))
+    {
+        <h2 class="h5 mt-4">@curso.Key <span class="text-muted fw-normal">· @curso.Count() módulos · @curso.Where(m => m.Obrigatorio).Sum(m => m.Horas) h obrigatórias</span></h2>
+        <div class="table-responsive">
+            <table class="table table-sm bg-white">
+                <thead><tr><th>Nº módulo</th><th>Nome</th><th>Horas</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var m in curso)
+                    {
+                        <tr>
+                            <td>@m.Codigo</td>
+                            <td>@m.Nome</td>
+                            <td>@m.Horas</td>
+                            <td>@(m.Obrigatorio ? "" : "opcional")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

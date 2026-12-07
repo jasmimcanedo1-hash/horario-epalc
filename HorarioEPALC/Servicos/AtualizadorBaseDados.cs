@@ -35,6 +35,19 @@ CREATE TABLE IF NOT EXISTS ""Interesses"" (
 CREATE INDEX IF NOT EXISTS ""IX_Interesses_DisciplinaId"" ON ""Interesses"" (""DisciplinaId"");
 CREATE INDEX IF NOT EXISTS ""IX_Interesses_ProfessorId"" ON ""Interesses"" (""ProfessorId"");";
 
+        public const string SqlModulos = @"
+CREATE TABLE IF NOT EXISTS ""Modulos"" (
+    ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_Modulos"" PRIMARY KEY AUTOINCREMENT,
+    ""Codigo"" TEXT NOT NULL,
+    ""Nome"" TEXT NOT NULL,
+    ""Horas"" INTEGER NOT NULL,
+    ""Obrigatorio"" INTEGER NOT NULL,
+    ""CursoId"" INTEGER NOT NULL,
+    CONSTRAINT ""FK_Modulos_Cursos_CursoId"" FOREIGN KEY (""CursoId"") REFERENCES ""Cursos"" (""Id"") ON DELETE CASCADE
+);";
+
+        public const string SqlIndiceModulos = @"CREATE INDEX IF NOT EXISTS ""IX_Modulos_CursoId"" ON ""Modulos"" (""CursoId"");";
+
         // A tabela Disciplinas antiga tinha ProfessorId obrigatório; o SQLite não altera isso, por isso reconstrói-se a tabela.
         public const string SqlReconstruirDisciplinas = @"
 CREATE TABLE ""Disciplinas_novo"" (
@@ -78,6 +91,8 @@ CREATE INDEX ""IX_Disciplinas_TurmaId"" ON ""Disciplinas"" (""TurmaId"");";
                     Executar(ligacao, SqlIndiceUtilizadores, transacao);
                     Executar(ligacao, SqlInteresses, transacao);
                     Executar(ligacao, SqlIndicesInteresses, transacao);
+                    Executar(ligacao, SqlModulos, transacao);
+                    Executar(ligacao, SqlIndiceModulos, transacao);
 
                     if (ColunaObrigatoria(ligacao, transacao, "Disciplinas", "ProfessorId"))
                     {

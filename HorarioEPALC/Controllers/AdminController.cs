@@ -34,7 +34,7 @@ namespace HorarioEPALC.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult CarregarPlanos()
         {
-            int turmasNovas = 0, disciplinasNovas = 0;
+            int turmasNovas = 0, disciplinasNovas = 0, modulosNovos = 0;
 
             foreach (var plano in PlanosCurriculares.Todos)
             {
@@ -43,6 +43,18 @@ namespace HorarioEPALC.Controllers
                 {
                     curso = new Curso { Nome = plano.Curso };
                     _context.Cursos.Add(curso);
+                    _context.SaveChanges();
+                }
+
+                if (PlanosCurriculares.ModulosPorCurso.TryGetValue(plano.Curso, out var modulos) &&
+                    !_context.Modulos.Any(m => m.CursoId == curso.Id))
+                {
+                    foreach (var m in modulos)
+                    {
+                        _context.Modulos.Add(new Modulo { Codigo = m.Codigo, Nome = m.Nome, Horas = m.Horas, Obrigatorio = m.Obrigatorio, CursoId = curso.Id });
+                        modulosNovos++;
+                    }
+
                     _context.SaveChanges();
                 }
 
@@ -82,7 +94,7 @@ namespace HorarioEPALC.Controllers
                 }
             }
 
-            TempData["Mensagem"] = $"Planos carregados: {turmasNovas} turmas e {disciplinasNovas} disciplinas novas.";
+            TempData["Mensagem"] = $"Planos carregados: {turmasNovas} turmas, {disciplinasNovas} disciplinas e {modulosNovos} módulos novos.";
             return RedirectToAction("Turmas");
         }
 
