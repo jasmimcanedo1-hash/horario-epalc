@@ -313,25 +313,28 @@ function localSearch(pb, ms, rnd) {
   const ord = L.map((_, i) => i).sort((i, j) => (L[j].n - L[i].n) || (unav(A[L[j].a].t) - unav(A[L[i].a].t)));
   ord.forEach(i => { const l = L[i]; let best = 1e9, bs = 0; for (let s = 0; s < S; s++) { const c = conf(l, s) * 100 + rnd(); if (c < best) { best = c; bs = s; } } l.s = bs; add(l, bs, 1); });
   const gaps = m => { if (!m) return 0; let lo = 0; while (!(m & (1 << lo))) lo++; let hi = P - 1; while (!(m & (1 << hi))) hi--; let n = 0; for (let q = lo; q <= hi; q++) if (!(m & (1 << q))) n++; return n; };
+  /* Custo de um dia de uma turma: buracos, começar logo no 1.º tempo, todos os dias com aulas e dias equilibrados. */
+  const pc = m => { let n = 0; while (m) { n += m & 1; m >>= 1; } return n; };
+  const cc = m => { if (!m) return 25; let lo = 0; while (!(m & (1 << lo))) lo++; const n = pc(m); return gaps(m) * 6 + lo * 3 + n * n * 0.7; };
   const bits = (p, n) => ((1 << n) - 1) << p;
   function improve() {
     const cM = new Int32Array(nC * D), tM = new Int32Array(nT * D);
     L.forEach(l => { const x = A[l.a], d = (l.s / P) | 0, p = l.s % P; cM[x.c * D + d] |= bits(p, l.n); tM[x.t * D + d] |= bits(p, l.n); });
-    const tEnd = Date.now() + Math.min(1800, Math.max(300, ms * 0.3));
-    for (let sweep = 0; sweep < 8 && Date.now() < tEnd; sweep++) {
+    const tEnd = Date.now() + Math.min(2500, Math.max(300, ms * 0.3));
+    for (let sweep = 0; sweep < 20 && Date.now() < tEnd; sweep++) {
       let moved = 0;
       const idx = L.map((_, i) => i).sort(() => rnd() - 0.5);
       for (const i of idx) {
         const l = L[i], x = A[l.a], d0 = (l.s / P) | 0, p0 = l.s % P;
         const cs0 = cM[x.c * D + d0] & ~bits(p0, l.n), ts0 = tM[x.t * D + d0] & ~bits(p0, l.n);
-        const base = gaps(cM[x.c * D + d0]) * 6 + gaps(tM[x.t * D + d0]) * 3;
+        const base = cc(cM[x.c * D + d0]) + gaps(tM[x.t * D + d0]) * 3;
         let best = 0, bs = -1;
         for (let s = 0; s < S; s++) {
           if (s === l.s || conf(l, s) > 0) continue;
           const d = (s / P) | 0, p = s % P;
           let nb, cb = base;
-          if (d === d0) nb = gaps(cs0 | bits(p, l.n)) * 6 + gaps(ts0 | bits(p, l.n)) * 3;
-          else { const cm = cM[x.c * D + d], tm = tM[x.t * D + d]; nb = gaps(cs0) * 6 + gaps(ts0) * 3 + gaps(cm | bits(p, l.n)) * 6 + gaps(tm | bits(p, l.n)) * 3; cb = base + gaps(cm) * 6 + gaps(tm) * 3; }
+          if (d === d0) nb = cc(cs0 | bits(p, l.n)) + gaps(ts0 | bits(p, l.n)) * 3;
+          else { const cm = cM[x.c * D + d], tm = tM[x.t * D + d]; nb = cc(cs0) + gaps(ts0) * 3 + cc(cm | bits(p, l.n)) + gaps(tm | bits(p, l.n)) * 3; cb = base + cc(cm) + gaps(tm) * 3; }
           const delta = nb - cb;
           if (delta < best - 1e-9) { best = delta; bs = s; }
         }
