@@ -1,0 +1,63 @@
+@model GeradorViewModel
+@using HorarioEPALC.Servicos
+
+@{
+    var anterior = Model.Semana.AddDays(-7).ToString("yyyy-MM-dd");
+    var seguinte = Model.Semana.AddDays(7).ToString("yyyy-MM-dd");
+    var segundaTexto = Model.Semana.ToString("yyyy-MM-dd");
+    ViewData["Title"] = "Gerar horários";
+}
+
+<div class="py-4">
+    <h1 class="h3 fw-bold">Gerar horários</h1>
+    <p class="text-muted">Cria o horário de todas as turmas a partir das disciplinas e disponibilidades que os professores indicaram. Nenhum professor aparece em duas turmas à mesma hora.</p>
+
+    <p>Semana de <strong>@Model.Semana.ToString("dd/MM/yyyy")</strong>
+        <a class="btn btn-sm btn-outline-secondary ms-2" asp-action="Index" asp-route-semana="@anterior">◀</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-semana="@seguinte">▶</a>
+    </p>
+
+    @if (TempData["Mensagem"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensagem"]</div>
+    }
+    @if (TempData["Erro"] != null)
+    {
+        <div class="alert alert-danger" style="white-space: pre-line">@TempData["Erro"]</div>
+    }
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3"><div class="card p-3 text-center"><div class="fs-3 fw-bold">@Model.Turmas</div>turmas</div></div>
+        <div class="col-6 col-md-3"><div class="card p-3 text-center"><div class="fs-3 fw-bold">@Model.Disciplinas</div>disciplinas</div></div>
+        <div class="col-6 col-md-3"><div class="card p-3 text-center"><div class="fs-3 fw-bold">@Model.ProfessoresComResposta</div>professores responderam</div></div>
+        <div class="col-6 col-md-3"><div class="card p-3 text-center"><div class="fs-3 fw-bold">@Model.AulasExistentes</div>tempos já gerados</div></div>
+    </div>
+
+    @if (Model.Erros.Count > 0)
+    {
+        <div class="alert alert-danger">
+            <strong>Ainda não é possível gerar:</strong>
+            <ul class="mb-0">@foreach (var e in Model.Erros) { <li>@e</li> }</ul>
+        </div>
+    }
+    @if (Model.Avisos.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <strong>Avisos:</strong>
+            <ul class="mb-0">@foreach (var a in Model.Avisos) { <li>@a</li> }</ul>
+        </div>
+    }
+
+    <form method="post" asp-action="Gerar">
+        <input type="hidden" name="semana" value="@segundaTexto" />
+        @if (Model.AulasExistentes > 0)
+        {
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="substituir" name="substituir" value="true" />
+                <label class="form-check-label" for="substituir">Já existe horário nesta semana: substituir</label>
+            </div>
+        }
+        <button type="submit" class="btn btn-primary" disabled="@(Model.Erros.Count > 0)">Gerar horários</button>
+        <a asp-controller="Horarios" asp-action="Index" class="btn btn-outline-secondary">Ver horários</a>
+    </form>
+</div>

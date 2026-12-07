@@ -1,6 +1,9 @@
 
 using HorarioEPALC.Data;
 using HorarioEPALC.Models;
+using HorarioEPALC.Servicos;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +12,30 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Login por cookie: alunos não precisam de conta; professores e direção entram com email e palavra-passe
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(opcoes =>
+    {
+        opcoes.LoginPath = "/Conta/Entrar";
+        opcoes.AccessDeniedPath = "/Conta/SemPermissao";
+        opcoes.Cookie.Name = "horario_epalc";
+        opcoes.Cookie.HttpOnly = true;
+        opcoes.Cookie.SameSite = SameSiteMode.Lax;
+        opcoes.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        opcoes.ExpireTimeSpan = TimeSpan.FromHours(8);
+        opcoes.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization();
+
+// Atrás de um proxy (hospedagem com HTTPS) o pedido original vem nos cabeçalhos X-Forwarded-*
+builder.Services.Configure<ForwardedHeadersOptions>(opcoes =>
+{
+    opcoes.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    opcoes.KnownNetworks.Clear();
+    opcoes.KnownProxies.Clear();
+});
 
 var app = builder.Build();
 
@@ -58,6 +85,34 @@ using (var ligacao = db.Database.GetDbConnection())
 db.Database.EnsureCreated();
     db.Database.EnsureCreated();
 
+    // Acrescenta as tabelas/colunas novas (contas, interesses dos professores, blocos) sem perder dados existentes
+    AtualizadorBaseDados.Executar(db);
+
+    // Primeira conta da direção (se ainda não existir nenhuma)
+    if (!db.Utilizadores.Any(u => u.Perfil == Utilizador.PerfilDirecao))
+    {
+        var emailAdmin = (builder.Configuration["Admin:Email"] ?? "direcao@epalc.local").Trim().ToLowerInvariant();
+        var passwordAdmin = builder.Configuration["Admin:Password"];
+        var gerada = string.IsNullOrWhiteSpace(passwordAdmin);
+        if (gerada)
+        {
+            passwordAdmin = Seguranca.GerarPassword(12);
+        }
+
+        var admin = new Utilizador { Email = emailAdmin, Perfil = Utilizador.PerfilDirecao };
+        admin.PasswordHash = Seguranca.CriarHash(admin, passwordAdmin!);
+        db.Utilizadores.Add(admin);
+        db.SaveChanges();
+
+        Console.WriteLine("=================================================");
+        Console.WriteLine("Conta da direção criada: " + emailAdmin);
+        if (gerada)
+        {
+            Console.WriteLine("Palavra-passe (aparece só desta vez): " + passwordAdmin);
+        }
+        Console.WriteLine("=================================================");
+    }
+
     if (!db.Cursos.Any())
     {
         db.Cursos.AddRange(
@@ -73,6 +128,8 @@ db.Database.EnsureCreated();
     }
 }
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -84,6 +141,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseRouting();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",

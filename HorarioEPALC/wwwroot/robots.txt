@@ -1,0 +1,12 @@
+User-agent: *
+Disallow: /Conta/
+Disallow: /Contas/
+Disallow: /Formulario/
+Disallow: /Gerador/
+Disallow: /Admin/
+Disallow: /Disciplinas/
+Disallow: /Professores/
+Disallow: /GestaoHorarios/
+Allow: /
+
+# Depois de ter o domínio, acrescente: Sitemap: https://O-SEU-DOMINIO/sitemap.xml

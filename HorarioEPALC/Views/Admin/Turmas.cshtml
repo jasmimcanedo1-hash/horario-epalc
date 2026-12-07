@@ -9,6 +9,19 @@
 
     <h1 class="fw-bold mb-4">Gerir Turmas</h1>
 
+    @if (TempData["Mensagem"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensagem"]</div>
+    }
+
+    <div class="card shadow-sm p-4 mb-4">
+        <h4 class="mb-2">Carregar plano dos cursos</h4>
+        <p class="text-muted mb-3">Cria as turmas do 10.º, 11.º e 12.º ano e as disciplinas dos 5 cursos (Programador/a de Informática, Técnico/a de Informática de Gestão, Sistemas Eólicos e Fotovoltaicos, Termalismo, Cabeleireiro/a). Não duplica o que já existe. As disciplinas técnicas marcadas (est.) são estimativas.</p>
+        <form asp-controller="Admin" asp-action="CarregarPlanos" method="post">
+            <button type="submit" class="btn btn-primary">Carregar plano dos cursos</button>
+        </form>
+    </div>
+
     <div class="card shadow-sm p-4 mb-5">
         <h4 class="mb-3">Adicionar nova turma</h4>
 

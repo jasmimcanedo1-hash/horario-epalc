@@ -1,0 +1,68 @@
+@model ContasViewModel
+
+@{
+    ViewData["Title"] = "Contas";
+}
+
+<div class="py-4">
+    <h1 class="h3 fw-bold">Contas de acesso</h1>
+    <p class="text-muted">Os professores usam a conta para preencher o formulário. A direção vê tudo. Os alunos não precisam de conta.</p>
+
+    @if (TempData["Mensagem"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensagem"]</div>
+    }
+    @if (TempData["Erro"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Erro"]</div>
+    }
+
+    <div class="card p-3 mb-4">
+        <h2 class="h5">Criar conta</h2>
+        <form method="post" asp-action="Criar" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Email</label>
+                <input type="email" name="email" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Perfil</label>
+                <select name="perfil" class="form-select">
+                    <option value="Professor">Professor</option>
+                    <option value="Direcao">Direção</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Professor (só para perfil Professor)</label>
+                <select name="professorId" class="form-select">
+                    <option value="">—</option>
+                    @foreach (var p in Model.ProfessoresSemConta)
+                    {
+                        <option value="@p.Id">@p.Nome</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Criar</button></div>
+        </form>
+        <p class="small text-muted mt-2 mb-0">Os professores têm de existir primeiro em <a asp-controller="Professores" asp-action="Index">Professores</a>.</p>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table bg-white align-middle">
+            <thead><tr><th>Email</th><th>Perfil</th><th>Professor</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var u in Model.Utilizadores)
+                {
+                    <tr>
+                        <td>@u.Email</td>
+                        <td>@(u.Perfil == "Direcao" ? "Direção" : "Professor")</td>
+                        <td>@u.Professor?.Nome</td>
+                        <td class="text-end text-nowrap">
+                            <form method="post" asp-action="Repor" asp-route-id="@u.Id" class="d-inline"><button class="btn btn-sm btn-outline-secondary" type="submit">Nova palavra-passe</button></form>
+                            <form method="post" asp-action="Eliminar" asp-route-id="@u.Id" class="d-inline" onsubmit="return confirm('Eliminar esta conta?');"><button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button></form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

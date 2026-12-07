@@ -1,4 +1,4 @@
-﻿
+
 @{
     ViewData["Title"] = "Horário EPALC";
 }
@@ -31,7 +31,18 @@
                 <div class="card shadow-sm h-100 text-center p-4">
                     <h3>Professores</h3>
                     <p>Consulta a informação dos professores.</p>
-                    <a href="#" class="btn btn-primary">Ver professores</a>
+                    @if (User.IsInRole("Direcao"))
+                    {
+                        <a asp-controller="Professores" asp-action="Index" class="btn btn-primary">Ver professores</a>
+                    }
+                    else if (User.IsInRole("Professor"))
+                    {
+                        <a asp-controller="Formulario" asp-action="Index" class="btn btn-primary">Preencher formulário</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Conta" asp-action="Entrar" class="btn btn-primary">Entrar como professor</a>
+                    }
                 </div>
             </div>
 
@@ -39,7 +50,14 @@
                 <div class="card shadow-sm h-100 text-center p-4">
                     <h3>Administração</h3>
                     <p>Gere turmas, disciplinas e horários.</p>
-                    <a href="#" class="btn btn-dark">Painel de administração</a>
+                    @if (User.IsInRole("Direcao"))
+                    {
+                        <a asp-controller="Gerador" asp-action="Index" class="btn btn-dark">Gerar horários</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Conta" asp-action="Entrar" class="btn btn-dark">Entrar (direção)</a>
+                    }
                 </div>
             </div>
 

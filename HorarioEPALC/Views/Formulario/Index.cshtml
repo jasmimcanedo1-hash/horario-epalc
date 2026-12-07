@@ -1,0 +1,91 @@
+@model FormularioViewModel
+@using HorarioEPALC.Servicos
+
+@{
+    var anterior = Model.Semana.AddDays(-7).ToString("yyyy-MM-dd");
+    var seguinte = Model.Semana.AddDays(7).ToString("yyyy-MM-dd");
+    var segundaTexto = Model.Semana.ToString("yyyy-MM-dd");
+    ViewData["Title"] = "Formulário do professor";
+    var dias = Calendario.NomesDiasCurtos;
+}
+
+<div class="py-4">
+    <h1 class="h3 fw-bold">Formulário do professor</h1>
+    <p class="text-muted mb-1">Olá, @Model.NomeProfessor. Escolha as disciplinas que quer dar e marque os tempos em que está <strong>disponível</strong>.</p>
+    <p class="mb-3">Semana de <strong>@Model.Semana.ToString("dd/MM/yyyy")</strong>
+        <a class="btn btn-sm btn-outline-secondary ms-2" asp-action="Index" asp-route-semana="@anterior">◀</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-semana="@seguinte">▶</a>
+    </p>
+
+    @if (TempData["Mensagem"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensagem"]</div>
+    }
+    @if (TempData["Erro"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Erro"]</div>
+    }
+
+    <form method="post" asp-action="Guardar">
+        <input type="hidden" name="semana" value="@segundaTexto" />
+
+        <h2 class="h5 mt-4">1. Disciplinas que quero dar</h2>
+        @if (Model.Disciplinas.Count == 0)
+        {
+            <div class="alert alert-info">Ainda não há disciplinas. Peça à direção para carregar os planos dos cursos.</div>
+        }
+        else
+        {
+            @foreach (var grupo in Model.Disciplinas.GroupBy(d => d.Curso))
+            {
+                <details class="mb-2" open="@grupo.Any(d => d.Escolhida)">
+                    <summary class="fw-semibold">@grupo.Key <span class="text-muted">(@grupo.Count(d => d.Escolhida) escolhidas)</span></summary>
+                    <div class="row row-cols-1 row-cols-md-2 g-1 mt-1 mb-2">
+                        @foreach (var d in grupo)
+                        {
+                            <div class="col">
+                                <label class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="disciplinas" value="@d.Id" checked="@d.Escolhida" />
+                                    <span class="form-check-label">@d.Turma · @d.Nome <span class="text-muted">(@d.Aulas tempos@(d.EmBlocos ? ", blocos de 2" : ""))</span>@if (d.JaMinha) { <span class="badge bg-success ms-1">já é sua</span> }</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </details>
+            }
+        }
+
+        <h2 class="h5 mt-4">2. Disponibilidade na semana</h2>
+        <p class="text-muted small">Tudo vem marcado como disponível. Desmarque os tempos em que NÃO pode dar aulas.</p>
+        <div class="table-responsive">
+            <table class="table table-bordered text-center align-middle bg-white">
+                <thead>
+                    <tr>
+                        <th>Tempo</th>
+                        @for (int d = 0; d < 5; d++)
+                        {
+                            <th>@dias[d]</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Periodos)
+                    {
+                        <tr>
+                            <th class="text-nowrap small">@p.Inicio–@p.Fim</th>
+                            @for (int d = 0; d < 5; d++)
+                            {
+                                var chave = d + "-" + p.Numero;
+                                <td>
+                                    <input type="checkbox" class="form-check-input" name="disponivel" value="@chave" checked="@(!Model.Indisponiveis.Contains(chave))" aria-label="@dias[d] @p.Inicio" />
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Guardar respostas</button>
+    </form>
+</div>
