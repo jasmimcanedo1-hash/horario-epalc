@@ -406,6 +406,24 @@ namespace HorarioEPALC.Servicos
             }
 
             // Depois de não haver conflitos: reduz os buracos nos horários das turmas e dos professores
+            // Custo de um dia de uma turma: buracos, começar logo no 1.º tempo, todos os dias com aulas e dias equilibrados
+            double CustoTurma(int mascara)
+            {
+                if (mascara == 0)
+                {
+                    return 25;
+                }
+
+                int lo = 0;
+                while ((mascara & (1 << lo)) == 0)
+                {
+                    lo++;
+                }
+
+                int n = System.Numerics.BitOperations.PopCount((uint)mascara);
+                return Buracos(mascara) * 6 + lo * 3 + n * n * 0.7;
+            }
+
             void Melhorar()
             {
                 var mascaraTurma = new int[Math.Max(nC, 1) * D];
@@ -418,8 +436,8 @@ namespace HorarioEPALC.Servicos
                     mascaraProf[x.Prof * D + d] |= Bits(per, l.N);
                 }
 
-                long fim = cron.ElapsedMilliseconds + (long)Math.Min(1800, Math.Max(300, limiteMs * 0.3));
-                for (int volta = 0; volta < 8 && cron.ElapsedMilliseconds < fim; volta++)
+                long fim = cron.ElapsedMilliseconds + (long)Math.Min(2500, Math.Max(300, limiteMs * 0.3));
+                for (int volta = 0; volta < 20 && cron.ElapsedMilliseconds < fim; volta++)
                 {
                     int mexidas = 0;
                     var indices = Enumerable.Range(0, L.Count).ToArray();
@@ -436,9 +454,9 @@ namespace HorarioEPALC.Servicos
                         int d0 = l.S / P, p0 = l.S % P;
                         int turma0 = mascaraTurma[x.Turma * D + d0] & ~Bits(p0, l.N);
                         int prof0 = mascaraProf[x.Prof * D + d0] & ~Bits(p0, l.N);
-                        int baseCusto = Buracos(mascaraTurma[x.Turma * D + d0]) * 6 + Buracos(mascaraProf[x.Prof * D + d0]) * 3;
+                        double baseCusto = CustoTurma(mascaraTurma[x.Turma * D + d0]) + Buracos(mascaraProf[x.Prof * D + d0]) * 3;
 
-                        int melhorDelta = 0;
+                        double melhorDelta = 0;
                         int melhorSlot = -1;
                         for (int s = 0; s < S; s++)
                         {
@@ -448,23 +466,23 @@ namespace HorarioEPALC.Servicos
                             }
 
                             int d = s / P, per = s % P;
-                            int novo;
-                            int antigo = baseCusto;
+                            double novo;
+                            double antigo = baseCusto;
                             if (d == d0)
                             {
-                                novo = Buracos(turma0 | Bits(per, l.N)) * 6 + Buracos(prof0 | Bits(per, l.N)) * 3;
+                                novo = CustoTurma(turma0 | Bits(per, l.N)) + Buracos(prof0 | Bits(per, l.N)) * 3;
                             }
                             else
                             {
                                 int mt = mascaraTurma[x.Turma * D + d];
                                 int mp = mascaraProf[x.Prof * D + d];
-                                novo = Buracos(turma0) * 6 + Buracos(prof0) * 3
-                                     + Buracos(mt | Bits(per, l.N)) * 6 + Buracos(mp | Bits(per, l.N)) * 3;
-                                antigo = baseCusto + Buracos(mt) * 6 + Buracos(mp) * 3;
+                                novo = CustoTurma(turma0) + Buracos(prof0) * 3
+                                     + CustoTurma(mt | Bits(per, l.N)) + Buracos(mp | Bits(per, l.N)) * 3;
+                                antigo = baseCusto + CustoTurma(mt) + Buracos(mp) * 3;
                             }
 
-                            int delta = novo - antigo;
-                            if (delta < melhorDelta)
+                            double delta = novo - antigo;
+                            if (delta < melhorDelta - 1e-9)
                             {
                                 melhorDelta = delta;
                                 melhorSlot = s;
